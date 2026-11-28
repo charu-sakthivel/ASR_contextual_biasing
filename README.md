@@ -1,11 +1,31 @@
 # Contextual Biasing for Parakeet-TDT: Recognizing Rare Names
 
+Independent project by Charu Netra Sakthivel.
+
 Speech recognizers handle everyday speech well but often get rare names
 wrong. On the **contextual-earnings22** benchmark (earnings-call audio, where
 each clip comes with a short list of names that may appear in it), NVIDIA's
 **Parakeet-TDT-0.6B-v2** writes only about half of the spoken names
 correctly. This project studies how to use each clip's name list to fix
 that, on a CPU-only laptop (MacBook Air, NeMo 3.0.0, Python 3.11).
+
+## Key findings (772 test clips)
+
+- **A from-scratch trie matches NVIDIA's boosting.** Re-implementing the
+  phrase-boosting trie from the TurboBias paper and plugging it into
+  Parakeet-TDT's beam search gives name recall 87.8% vs. 87.5% for NeMo's
+  built-in tree (difference −0.2 to +0.9 points, 95% CI), at no measurable
+  speed cost on CPU. A first version trailed by 2.5 to 5 points; after ruling
+  out four other causes, the gap was traced to the reward schedule.
+- **A simple fuzzy correction step helps on any recognizer.** On its own it
+  raises name recall from 49.0% to 64.8%, and it adds 1.3 to 2.7 points on top
+  of boosting (both intervals exclude zero).
+- **Most remaining errors are acoustic, not decoding.** 97% of the names still
+  missed after boosting + fuzzy correction never appear among the top 16
+  candidates of the beam search, so better decoding alone cannot fix them.
+- **Exploratory:** a small language model recovered names in 21 of the 29
+  clips it changed (4 got worse), lowering WER slightly; it needs a guard
+  against putting names in the wrong place.
 
 ## Methods
 
@@ -82,6 +102,24 @@ clips (2,000 resamples). All settings were chosen on the 100-clip dev split.
   differences are within the confidence intervals, so the two perform the
   same. With the first schedule, it trailed NeMo by 2.5 to 5 points of recall.
 
+### Speed (CPU only, MacBook Air)
+
+Measured on 30 dev clips (450 s of audio), one run, model loaded, first clip
+discarded as warm-up. Setup = building the boosting tree or my trie's lookup
+tables for each clip.
+
+| Method | Setup (ms/clip) | Decode (ms/clip) | Real-time factor |
+|---|---|---|---|
+| Greedy decoding | 14.1 | 562.5 | 0.037 |
+| Beam search (beam 4), no biasing | 17.2 | 663.8 | 0.044 |
+| + NeMo boosting | 15.0 | 656.8 | 0.044 |
+| + my trie | 13.9 | 638.3 | 0.043 |
+
+Biasing adds no measurable time over plain beam search; the cost comes from
+beam search itself (about 15-18% over greedy). The differences between NeMo's
+tree and my trie are within run-to-run noise. NeMo's tree is designed for GPU,
+so this is a CPU-only comparison.
+
 ### Language-model recovery (exploratory)
 
 Starting from NeMo boosting + fuzzy correction, one run on the test split:
@@ -123,9 +161,17 @@ Categories come from simple text-similarity rules, so treat them as
 approximate. This analysis was run before the final schedule; the shares may
 differ for the final system.
 
-In an n-best check on four of these misses, only one (Bayon) had the correct
-name anywhere in the model's top candidates. When the acoustic model never
-proposes a name, decoder-side biasing has nothing to boost.
+### How many remaining misses could a decoder fix?
+
+For every spoken name still missed after NeMo boosting + fuzzy correction
+(138 names in 121 test clips), I re-decoded the clip with an unbiased beam
+search (beam 16; 7 to 16 candidates returned per clip, 12.8 on average) and
+checked whether the name appeared in any of them. **134 of 138 (97.1%)
+appeared in none**; only 4 (2.9%) did. Almost all remaining errors are names
+the acoustic model does not propose within this beam, so rescoring its
+candidates cannot recover them. (A wider beam or a different decoder might
+still find some, so this is a limit of the beam, not proof that a name is
+unrecoverable.)
 
 **Explanations tested for the gap between my first trie and NeMo:**
 - Matching from the middle of a name: not supported (only 6% of misses had a
@@ -156,9 +202,13 @@ proposes a name, decoder-side biasing has nothing to boost.
   last one's settings were fixed on dev before its single test run. My trie had
   more settings tried on dev (about 20) than NeMo's fusion weight (4).
 - The fuzzy rule's thresholds were fixed before evaluation, but its possessive
-  handling was added after seeing an error in test clip 55. A bug with
-  possessive dictionary entries was fixed before the final numbers were
-  computed. On fuzzy correction alone, 219 of 225 swaps put a name that
+  handling was added after seeing an error in test clip 55. Its effect is small
+  and holds up on the dev split, which was not used to design it: without it,
+  recall is 125/168 vs. 127/168 on dev (fuzzy alone) and 1161/1300 vs.
+  1162/1300 on test (NeMo + fuzzy). The largest effect is on fuzzy alone on
+  test (830 vs. 842 of 1300), where recall still rises from 49.0% to 63.8%
+  without it. A bug with possessive dictionary entries was fixed before the
+  final numbers were computed. On fuzzy correction alone, 219 of 225 swaps put a name that
   appears in the clip's reference; this checks presence, not position.
 - The language-model prompt was adjusted once after a dev run, to require
   names copied exactly from the list. The test split was then run once.
@@ -171,8 +221,14 @@ proposes a name, decoder-side biasing has nothing to boost.
 - `context_biasing/trie_fusion.py`: table-based trie used inside the beam search.
 - `context_biasing/text_utils.py`: text normalization and fuzzy correction.
 - `evaluate.py`: baseline and NeMo boosting (dev sweep or one test run).
-- `evaluate_own.py`, `evaluate_own_test.py`, `evaluate_sched_dev.py`,
-  `evaluate_sched_test.py`: my trie on dev and test.
+- `evaluate_own.py`, `evaluate_own_test.py`, `evaluate_alpha_dev.py`,
+  `evaluate_alpha_test.py`, `evaluate_sched_dev.py`, `evaluate_sched_test.py`:
+  my trie on dev and test.
+- `oracle_nbest.py`: checks whether missed names appear in the beam's top
+  candidates.
+- `latency.py`: decoding time per clip on CPU.
+- `possessive_ablation.py`: fuzzy correction with and without possessive
+  handling.
 - `bootstrap.py`, `bootstrap_compare.py`, `recompute_final.py`: confidence
   intervals and paired comparisons.
 - `llm_fix.py`, `check_swaps.py`: language-model recovery and the per-clip
