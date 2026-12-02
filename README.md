@@ -264,3 +264,30 @@ CPU only. A full test-split pass takes roughly 20 to 30 minutes on a MacBook Air
 - NVIDIA NeMo toolkit: https://github.com/NVIDIA/NeMo
 - Model: `nvidia/parakeet-tdt-0.6b-v2`
 - Dataset: `argmaxinc/contextual-earnings22`
+## Data sources and licenses (TTS adapter work, `adapter/`)
+
+The adapter experiments train on synthetic speech plus a small amount of
+ordinary speech. Third-party data and models used:
+
+- **AMI Meeting Corpus** (individual headset mics, via `edinburghcstr/ami` on
+  Hugging Face). License: Creative Commons Attribution 4.0 International
+  (CC BY 4.0). Credit: the AMI Consortium; J. Carletta et al., "The AMI
+  Meeting Corpus: A Pre-announcement," Machine Learning for Multimodal
+  Interaction (MLMI), 2005. About 2 hours of the train split are mixed into
+  adapter training; about 300 clips of the test split are used only to check
+  that general speech recognition does not get worse.
+- **LibriSpeech** (via `openslr/librispeech_asr` on Hugging Face). License:
+  CC BY 4.0. Credit: V. Panayotov, G. Chen, D. Povey, S. Khudanpur,
+  "Librispeech: an ASR corpus based on public domain audio books," ICASSP
+  2015. About 1 hour of `train.clean.100` is mixed into adapter training;
+  about 300 clips of `test.clean` are used only for evaluation.
+- **Kokoro-82M** TTS model (`hexgrad/Kokoro-82M`), Apache License 2.0, used to
+  synthesize the training sentences. Sentence text comes only from the
+  dataset's name lists and generic templates written for this project; no
+  reference transcripts are used.
+
+For the AMI and LibriSpeech training clips, the training targets are base
+Parakeet's own transcripts, not the corpus transcripts (which are uppercase
+and unpunctuated); the corpus transcripts are used for evaluation. Both
+corpora (or similar ones) may be part of Parakeet's original training data;
+evaluation uses their test splits only.
