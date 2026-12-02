@@ -28,4 +28,4 @@ epochs and all other settings unchanged.
 
 | Date | Run | Data | Settings | GPU | Train time | Session time | Outcome |
 |---|---|---|---|---|---|---|---|
-| 2026-12-01 | timing | dev-name TTS + AMI/LibriSpeech | lr 1e-3, TTS share 0.5, aug on, SpecAugment on, dim 32, 200 steps (3.6 epochs) | Kaggle T4 | 4.3 min | not recorded | 98x real time, peak GPU memory 4.9 GB, mean loss per epoch 0.243, 0.198, 0.204, 0.187; not evaluated (timing only) |
+| 2026-12-01 | timing | dev-name TTS + AMI/LibriSpeech | lr 1e-3, TTS share 0.5, aug on, SpecAugment on, dim 32, 200 steps (3.6 epochs) | Kaggle T4 | 4.3 min | 22.5 min | 98x real time, peak GPU memory 4.9 GB, mean loss per epoch 0.243, 0.198, 0.204, 0.187; not evaluated (timing only) |
