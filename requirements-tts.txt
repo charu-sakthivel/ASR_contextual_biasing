@@ -1,0 +1,11 @@
+# venv-tts: TTS data generation only (adapter/generate_tts.py). NeMo lives in ./venv.
+# Create: python3.11 -m venv venv-tts && venv-tts/bin/pip install -r requirements-tts.txt
+kokoro==0.9.4
+misaki==0.9.4
+espeakng-loader==0.2.4
+spacy==3.8.18
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+torch==2.15.0
+numpy==2.4.6
+scipy==1.17.1
+soundfile==0.14.0

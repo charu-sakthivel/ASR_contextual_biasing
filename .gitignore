@@ -12,3 +12,7 @@ preds_*.json
 llm_cache_*.jsonoracle_nbest_*.json
 llm_cache_*.json
 oracle_nbest_*.json
+checkpoints/
+*.wav
+adapter/data/
+venv-tts/
