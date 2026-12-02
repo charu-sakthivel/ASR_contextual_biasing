@@ -49,3 +49,45 @@ determined; the best-of-50-checkpoints dev number is optimistic. A vs E
 names; one seed each, so not claimed as a finding.
 
 The test-name model uses exactly these settings with 9 epochs.
+
+## Dev evaluation, full pipeline (Mac CPU, `adapter/evaluate_adapter.py`)
+
+2026-12-02. Adapter: run A, epoch 9 (trained on dev-name TTS, so this is
+test-time adaptation on dev). Same pipeline as the earlier project: greedy;
+beam 4 + NeMo boosting (alpha 2.0) with the clip's name list; fuzzy correction
+(`text_utils.fuzzy_fix`). 100 clips, 168 spoken names. 95% bootstrap intervals
+over clips (2,000 resamples). Run time 4.4 min (CPU).
+
+Checks: the re-run base model is identical to the saved `preds_dev.json` on all
+100 clips (greedy, boosted, boosted + fuzzy). The adapter's greedy output on
+the Mac gives the same 125/168 as on Kaggle.
+
+| System | Name recall | WER |
+|---|---|---|
+| Base | 91/168 = 54.2% [45.6, 63.4] | 19.19% [17.09, 21.16] |
+| Base + fuzzy | 127/168 = 75.6% [68.9, 82.2] | 18.19% [16.14, 20.20] |
+| Base + boost | 156/168 = 92.9% [88.8, 96.9] | 17.13% [15.10, 19.22] |
+| Base + boost + fuzzy | 160/168 = 95.2% [91.4, 98.7] | 17.08% [15.03, 19.18] |
+| Adapter | 125/168 = 74.4% [66.7, 81.8] | 17.05% [15.21, 19.06] |
+| Adapter + fuzzy | 143/168 = 85.1% [79.5, 90.5] | 16.56% [14.72, 18.56] |
+| Adapter + boost | 160/168 = 95.2% [91.9, 98.2] | 16.30% [14.47, 18.25] |
+| Adapter + boost + fuzzy | 163/168 = 97.0% [94.5, 99.4] | 16.28% [14.45, 18.27] |
+
+Paired differences (percentage points, 95% CI):
+
+| Comparison | Recall | WER |
+|---|---|---|
+| Adapter − base | +20.2 [+13.5, +27.0] | −2.14 [−3.66, −0.90] |
+| Adapter + fuzzy − base + fuzzy | +9.5 [+5.0, +14.1] | −1.63 [−3.04, −0.49] |
+| Adapter + boost − base + boost | +2.4 [−0.6, +5.9] | −0.83 [−1.83, +0.14] |
+| Adapter + boost + fuzzy − base + boost + fuzzy | +1.8 [−1.1, +4.9] | −0.80 [−1.79, +0.17] |
+| Adapter − base + boost + fuzzy | −20.8 [−28.7, −13.1] | −0.03 [−1.17, +1.06] |
+
+Reading: without boosting, the adapter clearly helps on dev (greedy: 34 names
+fixed, 0 broken). On top of boosting + fuzzy correction, the gain (+1.8 points
+recall, −0.80 WER) is not distinguishable from zero on dev: base + boost +
+fuzzy already finds 160 of 168 names, leaving 8 misses. Of those, the adapter
+system recovers 4 (Citi, Yoon, Young, Zulhelfi) and loses 1 (Ririek); 4 are
+missed by both (George, Hyoung-il, SA Druggists, Zen). The adapter alone does
+not reach boosting + fuzzy on recall (−20.8 points) but matches its WER. The
+dev numbers are selected (best of 50 checkpoints) and therefore optimistic.
