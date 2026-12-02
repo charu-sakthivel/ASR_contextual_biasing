@@ -264,6 +264,31 @@ CPU only. A full test-split pass takes roughly 20 to 30 minutes on a MacBook Air
 - NVIDIA NeMo toolkit: https://github.com/NVIDIA/NeMo
 - Model: `nvidia/parakeet-tdt-0.6b-v2`
 - Dataset: `argmaxinc/contextual-earnings22`
+## TTS-trained encoder adapter (work in progress, `adapter/`)
+
+A follow-up experiment trains a small adapter (1.6M parameters) in Parakeet's
+encoder, with the base model frozen, on synthetic speech (Kokoro TTS) of the
+clips' name lists in generic earnings-call sentences, mixed with ordinary
+speech. Full logs, including every run and its GPU time, are in
+[RESULTS.md](RESULTS.md).
+
+**Test-time adaptation.** The test-split model is trained on the test clips'
+name lists (never their audio or transcripts). This is adaptation to a known
+list of names, the same information NeMo boosting uses, and results must be
+read that way. A model trained on dev-split names only is also evaluated on
+test, reported separately for names it never saw.
+
+**Where the WER gain comes from (dev, 100 clips).** Name words are 5.7% of the
+reference words (200 of 3,502). With greedy decoding, the adapter removes 75
+word errors: 38 on name words and 37 net on other words (46 fewer
+substitutions/deletions, 9 more insertions). On top of boosting + fuzzy
+correction, it removes 28 errors, almost all on other words (41 fewer
+substitutions/deletions on non-name words, 15 more insertions, 2 fewer on name
+words). So once boosting has fixed most names, the remaining WER gain is mostly
+on non-name words and likely reflects adaptation to the earnings-call domain as well
+as name learning. This
+will be re-checked on the test split.
+
 ## Data sources and licenses (TTS adapter work, `adapter/`)
 
 The adapter experiments train on synthetic speech plus a small amount of
