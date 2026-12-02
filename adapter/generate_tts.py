@@ -8,12 +8,17 @@ later step.
 Writes <out>/wav/<id>.wav and <out>/manifest.jsonl (NeMo-style; audio_filepath
 is relative to the manifest's folder).
 
-Usage: venv-tts/bin/python adapter/generate_tts.py --split dev --n 50 --out adapter/data/sample
+Each name gets --per-name clips, each with a different voice and a different
+template (so --per-name <= 11). {name2} slots are filled with another random
+name from the same split.
+
+Usage: venv-tts/bin/python adapter/generate_tts.py --split dev --per-name 10 --out adapter/data/tts_dev
 """
 
 import argparse
 import json
 import random
+import time
 import warnings
 from pathlib import Path
 
@@ -39,30 +44,25 @@ VOICES = [
 SPEED_RANGE = (0.9, 1.1)
 
 
-def build_items(names, n, rng):
-    """n (text, names_used, template_id) items; names cycled so each is used evenly."""
-    order = []
+def build_items(names, per_name, rng):
+    """(text, names_used, template_id, voice) items: per_name per name, distinct voices and templates."""
     items = []
-    for i in range(n):
-        if not order:
-            order = names[:]
-            rng.shuffle(order)
-        name = order.pop()
-        tid = rng.randrange(len(TEMPLATES))
-        tpl = TEMPLATES[tid]
-        used = [name]
-        fill = {"name": name}
-        if "{name2}" in tpl:
-            fill["name2"] = rng.choice([x for x in names if x != name])
-            used.append(fill["name2"])
-        items.append((tpl.format(**fill), used, tid))
+    for name in names:
+        for tid, voice in zip(rng.sample(range(len(TEMPLATES)), per_name), rng.sample(VOICES, per_name)):
+            tpl = TEMPLATES[tid]
+            used = [name]
+            fill = {"name": name}
+            if "{name2}" in tpl:
+                fill["name2"] = rng.choice([x for x in names if x != name])
+                used.append(fill["name2"])
+            items.append((tpl.format(**fill), used, tid, voice))
     return items
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", choices=["dev", "test"], required=True)
-    ap.add_argument("--n", type=int, required=True)
+    ap.add_argument("--per-name", type=int, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
@@ -71,14 +71,15 @@ def main():
 
     rng = random.Random(args.seed)
     names = json.loads((DATA / f"names_{args.split}.json").read_text())
-    items = build_items(names, args.n, rng)
+    assert 1 <= args.per_name <= len(VOICES), "--per-name must be between 1 and the number of voices"
+    items = build_items(names, args.per_name, rng)
+    t0 = time.time()
 
     pipes = {lang: KPipeline(lang_code=lang, repo_id="hexgrad/Kokoro-82M") for lang in "ab"}
     (args.out / "wav").mkdir(parents=True, exist_ok=True)
 
     with open(args.out / "manifest.jsonl", "w") as f:
-        for i, (text, used, tid) in enumerate(items):
-            voice = VOICES[i % len(VOICES)] if args.n >= len(VOICES) else rng.choice(VOICES)
+        for i, (text, used, tid, voice) in enumerate(items):
             speed = round(rng.uniform(*SPEED_RANGE), 2)
             chunks = list(pipes[voice[0]](text, voice=voice, speed=speed))
             audio = np.concatenate([c.audio.numpy() for c in chunks])
@@ -97,8 +98,8 @@ def main():
                 "phonemes": " ".join(c.phonemes for c in chunks),
             }
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            if (i + 1) % 10 == 0:
-                print(f"{i + 1}/{args.n}", flush=True)
+            if (i + 1) % 100 == 0 or i + 1 == len(items):
+                print(f"{i + 1}/{len(items)}  {time.time() - t0:.0f}s", flush=True)
 
 
 if __name__ == "__main__":
