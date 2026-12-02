@@ -29,3 +29,4 @@ epochs and all other settings unchanged.
 | Date | Run | Data | Settings | GPU | Train time | Session time | Outcome |
 |---|---|---|---|---|---|---|---|
 | 2026-12-01 | timing | dev-name TTS + AMI/LibriSpeech | lr 1e-3, TTS share 0.5, aug on, SpecAugment on, dim 32, 200 steps (3.6 epochs) | Kaggle T4 | 4.3 min | 22.5 min | 98x real time, peak GPU memory 4.9 GB, mean loss per epoch 0.243, 0.198, 0.204, 0.187; not evaluated (timing only) |
+| 2026-12-01 | A: lin_dev_lr0.001_share0.5_aug1_dim32_s0 | dev-name TTS + AMI/LibriSpeech | lr 1e-3, TTS share 0.5, aug on, SpecAugment on, dim 32, 10 epochs (55 steps each) | Kaggle T4 | 10.8 min | 20.7 min | Best epoch 9: dev recall 125/168 (74.4%), dev WER 17.05%, AMI 10.33%, LibriSpeech 1.98%. Epochs 1-3 fail the AMI threshold (11.22, 11.13, 11.31%); epochs 4-10 pass all. Per-epoch dev recall: 103, 112, 109, 113, 112, 114, 117, 121, 125, 118 /168 |
