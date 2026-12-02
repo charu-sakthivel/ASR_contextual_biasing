@@ -34,3 +34,18 @@ epochs and all other settings unchanged.
 | 2026-12-01 | C: lin_dev_lr0.0003_share0.5_aug1_dim32_s0 | dev-name TTS + AMI/LibriSpeech | lr 3e-4, TTS share 0.5, aug on, SpecAugment on, dim 32, 10 epochs (55 steps each) | Kaggle T4 | 11.0 min | 20.9 min | Best epoch 8: dev recall 119/168 (70.8%), dev WER 17.36%, AMI 10.57%, LibriSpeech 2.09%. Epoch 1 fails the AMI threshold (11.42%); epochs 2-10 pass all. Per-epoch dev recall: 97, 106, 108, 109, 112, 112, 114, 119, 111, 112 /168 |
 | 2026-12-01 | D: lin_dev_lr0.0003_share0.7_aug1_dim32_s0 | dev-name TTS + AMI/LibriSpeech | lr 3e-4, TTS share 0.7, aug on, SpecAugment on, dim 32, 10 epochs (~39 steps each) | Kaggle T4 | 7.7 min | 17.7 min | Best epoch 10: dev recall 120/168 (71.4%), dev WER 17.56%, AMI 11.06%, LibriSpeech 1.87%. Epoch 1 fails the AMI threshold (11.55%); epochs 2-10 pass all. Per-epoch dev recall: 99, 103, 106, 109, 117, 116, 115, 118, 115, 120 /168 |
 | 2026-12-01 | A again (unintended rerun): lin_dev_lr0.001_share0.5_aug1_dim32_s0 | same as A | same as A | Kaggle T4 | 11.0 min | 20.9 min | Meant to be run E, but cell 2 contained a second `AUG = True` line that overrode `AUG = False`, so A's settings ran again and overwrote A's output folder. Identical to run A at every epoch (dev recall, dev WER, AMI, LibriSpeech, loss), with different timings (11.0 vs 10.8 min): training is reproducible with a fixed seed. |
+| 2026-12-02 | E: lin_dev_lr0.001_share0.5_aug0_dim32_s0 | dev-name TTS + AMI/LibriSpeech | as A, but phone-quality augmentation off; 10 epochs (55 steps each) | Kaggle T4 | 10.7 min | 24.1 min (incl. an interruption during epoch 10's evaluation, which was then completed in the same session) | Best epoch 9: dev recall 117/168 (69.6%), dev WER 17.62%, AMI 10.66%, LibriSpeech 1.98%. All epochs pass all thresholds. Per-epoch dev recall: 106, 111, 110, 108, 110, 112, 113, 107, 117, 116 /168 |
+
+## Selection (dev grid A-E, rule above)
+
+Chosen: **run A, epoch 9** (lr 1e-3, TTS share 0.5, phone-quality augmentation on,
+SpecAugment on, adapter dim 32): dev recall 125/168 (74.4%) vs base 91/168
+(54.2%); dev WER 17.05% vs 19.19%; AMI 10.33% vs 10.62%; LibriSpeech 1.98% vs
+1.90%. All five runs improved dev recall by 26 to 34 names at their best epoch.
+Differences between settings (at most 8 names) are about the size of the
+epoch-to-epoch variation within a run, so the choice among them is weakly
+determined; the best-of-50-checkpoints dev number is optimistic. A vs E
+(augmentation on vs off): A higher at 8 of 10 epochs, mean 114.4 vs 111.0
+names; one seed each, so not claimed as a finding.
+
+The test-name model uses exactly these settings with 9 epochs.
