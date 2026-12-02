@@ -50,6 +50,21 @@ names; one seed each, so not claimed as a finding.
 
 The test-name model uses exactly these settings with 9 epochs.
 
+## Test-name model (training run)
+
+| Date | Run | Data | Settings | GPU | Train time | Session time | Outcome |
+|---|---|---|---|---|---|---|---|
+| 2026-12-02 | lin_test_lr0.001_share0.5_aug1_dim32_s0 (Kaggle Version 1, Save & Run All) | test-name TTS (6,880 clips, 6.79 h) + AMI/LibriSpeech | as run A: lr 1e-3, TTS share 0.5, aug on, SpecAugment on, dim 32, seed 0; 9 epochs (395 steps each, fixed in advance from the dev selection) | Kaggle T4 | 72.6 min | 85.5 min | Epoch 9 (the only checkpoint used): AMI 10.64% (limit 11.12%), LibriSpeech 2.18% (limit 2.40%), dev WER 18.79% (limit 19.19%): passes all three. Dev recall 89/168 (53.0%) vs base 91/168; this model was not trained on dev names (apart from the 23 shared with test), so dev recall is not its target. Other epochs, for the record only: epoch 3 would fail AMI (11.18%), epoch 6 would fail LibriSpeech (2.46%). Per-epoch dev recall: 92, 93, 97, 93, 95, 95, 90, 87, 89 /168 |
+
+Notes: `log.json` holds epoch 9 twice, with identical values, and the output
+folder has an extra `dev_preds_epoch10.json`. This is probably the manual
+evaluation cell added to the Kaggle notebook during run E, which ran again at
+the end; it does not affect the checkpoint. Safari unpacked the downloaded
+`adapter_epoch9.pt`, since a .pt file is a zip archive. It was repacked from
+the unpacked files with torch's own archive writer. It loads into the model
+with all 96 adapter tensors matched (1,622,016 parameters, all finite,
+different from run A's) and decodes normally.
+
 ## Dev evaluation, full pipeline (Mac CPU, `adapter/evaluate_adapter.py`)
 
 2026-12-02. Adapter: run A, epoch 9 (trained on dev-name TTS, so this is
