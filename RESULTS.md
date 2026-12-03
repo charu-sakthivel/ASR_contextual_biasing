@@ -366,3 +366,50 @@ Reading:
 - **What the adapter adds is WER.** The adapter combination's WER is 2.3 points lower than the
   base-only combination, consistent with the non-name WER gain reported above.
 - The choice between `clip_names` and `splice_to_adapter` hardly matters (sensitivity check).
+
+## Phonetic fuzzy correction: dropped after the dev feasibility check
+
+2026-12-02. Idea: after base + boost + fuzzy (alpha 2.0), replace a 1-3 word span with a
+listed name when their pronunciations (espeak-ng en-us IPA, via `adapter/phonemize_words.py`
+in venv-tts) are close. Before designing a rule, I checked on dev how close the remaining
+misses are in sound. Distance = phoneme edit distance / length of the name's phonemes, for
+the closest span in the output.
+
+| Missed name (dev) | Closest span | Distance |
+|---|---|---|
+| Citi | "cc" | 0.25 |
+| SA Druggists | "druggist" | 0.30 |
+| George | "jor" | 0.33 |
+| Zulhelfi | "yuhelsi" | 0.50 |
+| Hyoung-il | "haungil" | 0.57 |
+| Yoon | "poong" | 0.67 |
+| Young | "of" | 0.67 |
+| Zen | "as" | 1.00 |
+
+Only 3 of the 8 dev misses are close in sound (≤ 0.33), so the possible gain on dev is about
+3 to 5 names. Every listed name in the dev clips is spoken, so the false-name limit cannot be
+checked on dev. Dropped without a rule or a test run.
+
+## Cross-validation on test: choosing NeMo's boosting alpha
+
+Motivation: the 100-clip dev split could not separate alpha 2.0 and 3.0 (both 160/168), and
+alpha 3.0 alone gave 92.5% on test vs. 89.4% at the dev-tuned 2.0. This is a 5-fold
+cross-validation **on the test split**, to estimate what a fairly chosen alpha gives. It does
+not replace the dev-tuned headline (alpha 2.0, 89.4%), which stays the main result.
+
+### Rule (fixed before decoding alpha 1.0 and 4.0 on test)
+
+Written 2026-12-02. Code: `adapter/cv_alpha.py`.
+- Candidates: alpha 1.0, 2.0, 3.0, 4.0. Base model, beam 4, NeMo boosting (context_score 1.0,
+  depth_scaling 2.0), then fuzzy correction. 2.0 and 3.0 already exist; 1.0 and 4.0 are
+  decoded with `adapter/second_decode.py`.
+- Folds: the 772 clip indices shuffled with `random.Random(0)`; fold k is shuffled positions
+  with position mod 5 = k (155, 155, 154, 154, 154 clips).
+- For each fold, on the other 4 folds: an alpha is eligible if its WER is no more than 0.30
+  points above alpha 2.0's on those folds and its false names are no more than alpha 2.0's.
+  A false name is a listed name present in the output but not in the reference, counted per
+  clip and name. Pick the highest name recall (hits); ties go to the lower WER, then the
+  alpha nearest 2.0, then the lower alpha.
+- The held-out fold takes the chosen alpha's outputs. The five held-out folds are combined
+  and scored as one system: name recall and WER with 95% bootstrap CIs (2,000 resamples,
+  seed 0), false names, and a paired difference against alpha 2.0 (89.4%).
