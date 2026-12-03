@@ -7,7 +7,7 @@ wrong. On the **contextual-earnings22** benchmark (earnings-call audio, where
 each clip comes with a short list of names that may appear in it), NVIDIA's
 **Parakeet-TDT-0.6B-v2** writes only about half of the spoken names
 correctly. This project studies how to use each clip's name list to fix
-that, on a CPU-only laptop (MacBook Air, NeMo 3.0.0, Python 3.11).
+that.
 
 ## Key findings (772 test clips)
 
@@ -391,18 +391,6 @@ Caveats:
 - One seed per configuration; one adapter type (a linear bottleneck adapter,
   not LoRA); synthetic training voices only.
 
-## References
-
-- A. Andrusenko, V. Bataev, L. Grigoryan, V. Lavrukhin, B. Ginsburg.
-  "TurboBias: Universal ASR Context-Biasing powered by GPU-accelerated
-  Phrase-Boosting Tree." arXiv:2508.07014, 2025.
-- H. Xu, F. Jia, S. Majumdar, H. Huang, S. Watanabe, B. Ginsburg. "Efficient
-  Sequence Transduction by Jointly Predicting Tokens and Durations." ICML 2023
-  (arXiv:2304.06795).
-- NVIDIA NeMo toolkit: https://github.com/NVIDIA/NeMo
-- Model: `nvidia/parakeet-tdt-0.6b-v2`
-- Dataset: `argmaxinc/contextual-earnings22`
-
 ## Data sources and licenses (TTS adapter work, `adapter/`)
 
 The adapter experiments train on synthetic speech plus a small amount of
@@ -430,3 +418,15 @@ Parakeet's own transcripts, not the corpus transcripts (which are uppercase
 and unpunctuated); the corpus transcripts are used for evaluation. Both
 corpora (or similar ones) may be part of Parakeet's original training data;
 evaluation uses their test splits only.
+
+## References
+
+- A. Andrusenko, V. Bataev, L. Grigoryan, V. Lavrukhin, B. Ginsburg.
+  "TurboBias: Universal ASR Context-Biasing powered by GPU-accelerated
+  Phrase-Boosting Tree." arXiv:2508.07014, 2025.
+- H. Xu, F. Jia, S. Majumdar, H. Huang, S. Watanabe, B. Ginsburg. "Efficient
+  Sequence Transduction by Jointly Predicting Tokens and Durations." ICML 2023
+  (arXiv:2304.06795).
+- NVIDIA NeMo toolkit: https://github.com/NVIDIA/NeMo
+- Model: `nvidia/parakeet-tdt-0.6b-v2`
+- Dataset: `argmaxinc/contextual-earnings22`
