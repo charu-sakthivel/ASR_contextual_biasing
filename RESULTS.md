@@ -520,3 +520,43 @@ differences of each combination against base + trie + fuzzy and against the NeMo
 combinations (test-name adapter 93.2%, run A 91.2%); false names as in the earlier tables.
 Each configuration is run once on test. The README is not changed until the results have been
 reviewed.
+
+### Result (run once, 2026-12-02)
+
+Decode: `adapter/data/runs/trie_test.json` (log `trie_test.log`), 96.5 min on CPU (base 29.7,
+test-name adapter 32.7, run A 34.0; longer than the 50–60 min estimated). All greedy checks
+passed, and the fresh base trie output is identical to `preds_own_test3.json` on 772/772 clips.
+Combinations: `combine_test_splice_to_adapter_trie.json` (changed 37 of 772 adapter outputs)
+and `combine_test_splice_to_adapter_trie_linA.json` (changed 48).
+
+| System (test, 772 clips, 1,300 names), boosting by my trie | Name recall | WER | False names |
+|---|---|---|---|
+| Base + trie + fuzzy | 1166/1300 = 89.7% [87.9, 91.4] | 17.48% [16.60, 18.46] | 8 |
+| Test-name adapter + trie + fuzzy | 1173/1300 = 90.2% [88.4, 91.9] | 15.58% [14.78, 16.39] | 6 |
+| Run A + trie + fuzzy | 1140/1300 = 87.7% [85.7, 89.6] | 15.57% [14.79, 16.42] | 7 |
+| **Combination, test-name adapter (trie)** | **1212/1300 = 93.2% [91.7, 94.6]** | **15.40% [14.61, 16.20]** | 8 |
+| **Combination, run A (trie)** | **1191/1300 = 91.6% [89.9, 93.2]** | **15.36% [14.56, 16.18]** | 8 |
+| Combination, test-name adapter (NeMo boosting, earlier) | 1211/1300 = 93.2% [91.6, 94.6] | 15.42% [14.64, 16.21] | 8 |
+| Combination, run A (NeMo boosting, earlier) | 1185/1300 = 91.2% [89.5, 92.8] | 15.38% [14.59, 16.21] | 8 |
+
+| Paired comparison (test) | Recall | WER |
+|---|---|---|
+| Trie combination, test-name adapter − base + trie + fuzzy | +3.5 [+2.5, +4.5] | −2.07 [−2.66, −1.51] |
+| Trie combination, test-name adapter − NeMo combination, test-name adapter | +0.1 [−0.5, +0.6] | −0.02 [−0.18, +0.18] |
+| Trie combination, run A − base + trie + fuzzy | +1.9 [+1.2, +2.8] | −2.12 [−2.67, −1.65] |
+| Trie combination, run A − NeMo combination, run A | +0.5 [−0.2, +1.1] | −0.02 [−0.17, +0.18] |
+| Trie combination, run A − NeMo combination, test-name adapter | −1.5 [−2.6, −0.5] | −0.07 [−0.46, +0.35] |
+
+Reading:
+- With my trie doing the boosting, the combination gives the same result as with NeMo's tree:
+  93.2% / 15.40% vs. 93.2% / 15.42% (test-name adapter), 91.6% / 15.36% vs. 91.2% / 15.38%
+  (run A). Neither paired difference is significant. The two boosting methods also matched
+  alone in the earlier project (89.7% vs. 89.4%), so this is consistent.
+- Against base + trie + fuzzy, both combinations improve recall and WER significantly
+  (+3.5 / −2.07 and +1.9 / −2.12), the same pattern as with NeMo boosting.
+- With the trie, the test-name adapter alone is 0.5 points above base (90.2% vs. 89.7%); with
+  NeMo boosting it was 0.2 below. Neither is a meaningful gain on its own.
+- False names stay at 8 for both combinations.
+- The combinations differ from their NeMo counterparts on 115 and 107 clips. Names found only by
+  the trie version: 7 and 11 (e.g. LUKOIL, Telkomsel); only by the NeMo version: 6 and 5
+  (e.g. RELX, Sabesp).
