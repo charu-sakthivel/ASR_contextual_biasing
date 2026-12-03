@@ -19,7 +19,10 @@ that, on a CPU-only laptop (MacBook Air, NeMo 3.0.0, Python 3.11).
   combination (second decode with stronger boosting) reaches 92.6%, so the
   recall gain does not need the adapter; the adapter's own contribution is the
   lower WER. *Test-time adaptation: the adapter is trained on TTS audio of
-  the test clips' name lists (never their audio or transcripts).*
+  the test clips' name lists (never their audio or transcripts).* Without
+  test-time adaptation (adapter trained on dev names only), the same
+  combination reaches 91.2% [89.5, 92.8] recall and 15.38% WER: +1.8 recall
+  and −2.11 WER, both significant.
 - **A from-scratch trie matches NVIDIA's boosting.** Re-implementing the
   phrase-boosting trie from the TurboBias paper and plugging it into
   Parakeet-TDT's beam search gives name recall 87.8% vs. 87.5% for NeMo's
@@ -352,6 +355,7 @@ from 1.0, 3.0 and 4.0) in place of the adapter.
 | Base + boosting + fuzzy, alpha 3.0 alone | 92.5% [90.8, 94.1] | 17.73% [16.86, 18.67] |
 | Combination: base + base at alpha 3.0 | 92.6% [91.0, 94.2] | 17.73% [16.85, 18.66] |
 | Combination: base + test-name adapter | 93.2% [91.6, 94.6] | 15.42% [14.64, 16.21] |
+| Combination: base + dev-name adapter (no test-time adaptation) | 91.2% [89.5, 92.8] | 15.38% [14.59, 16.21] |
 
 | Paired comparison (test) | Recall | WER |
 |---|---|---|

@@ -456,3 +456,28 @@ Reading:
   spoken. The cost shows up as WER, i.e. errors on other words.
 - The dev-tuned alpha 2.0 (89.4%) remains the headline. This cross-validation is a check
   motivated by the small dev split; it used test clips for selection, within folds.
+
+## Additional test run: `splice_to_adapter` with the dev-name adapter (run A)
+
+2026-12-02. Existing outputs only; the rule is unchanged. `adapter/combine_outputs.py --eval adapter/data/runs/eval_test_test_final.json --adapter-key linA_ep9 --rule splice_to_adapter --vs adapter/data/runs/combine_test_splice_to_adapter.json --name _linA`.
+Output: `adapter/data/runs/combine_test_splice_to_adapter_linA.json`. Run A was trained on dev
+names only, so this combination uses no test name lists for training (no test-time adaptation).
+It changed 58 of 772 adapter outputs.
+
+| System (test, 772 clips, 1,300 names) | Name recall | WER | False names |
+|---|---|---|---|
+| Base + boost + fuzzy | 1162/1300 = 89.4% [87.6, 91.2] | 17.49% [16.60, 18.41] | 8 |
+| Run A + boost + fuzzy | 1125/1300 = 86.5% [84.4, 88.5] | 15.62% [14.82, 16.45] | |
+| **Combination with run A** | **1185/1300 = 91.2% [89.5, 92.8]** | **15.38% [14.59, 16.21]** | 8 |
+| Combination with the test-name adapter | 1211/1300 = 93.2% [91.6, 94.6] | 15.42% [14.64, 16.21] | 8 |
+
+| Comparison | Recall | WER |
+|---|---|---|
+| Combination with run A − base + boost + fuzzy | +1.8 [+1.0, +2.6] | −2.11 [−2.64, −1.64] |
+| Combination with run A − combination with the test-name adapter | −2.0 [−3.1, −1.0] | −0.04 [−0.41, +0.35] |
+
+Reading: without test-time adaptation, the combination still improves both metrics over
+base + boost + fuzzy (+1.8 recall, −2.11 WER, both significant). Its WER is the same as the
+test-name combination's, and its recall is 2.0 points lower. So training on the test name
+lists adds about 2 points of recall in the combination, and the WER gain does not depend on
+it. The base-only combination (alpha 3.0) gets more recall (92.6%) but no WER gain (+0.24).
