@@ -413,3 +413,46 @@ Written 2026-12-02. Code: `adapter/cv_alpha.py`.
 - The held-out fold takes the chosen alpha's outputs. The five held-out folds are combined
   and scored as one system: name recall and WER with 95% bootstrap CIs (2,000 resamples,
   seed 0), false names, and a paired difference against alpha 2.0 (89.4%).
+
+### Result (run once)
+
+2026-12-02. Decodes: alpha 1.0 (23.1 min, slowed by another job on the Mac) and alpha 4.0
+(15.7 min). Base greedy was identical to the saved test run in both, as checked by the
+script. Then `adapter/cv_alpha.py`. Output: `adapter/data/runs/cv_alpha_test.json`.
+
+Per fold (selection data = the other 4 folds; WER limit = alpha 2.0 + 0.30 points):
+
+| Fold | Clips | Chosen alpha | Eligible | Recall on the other 4 folds, alpha 1 / 2 / 3 / 4 | WER on the other 4 folds, alpha 1 / 2 / 3 / 4 |
+|---|---|---|---|---|---|
+| 0 | 155 | 3.0 | 1, 2, 3 | 83.4 / 89.0 / 92.0 / 93.5% | 18.01 / 17.72 / 17.81 / 18.49% |
+| 1 | 155 | 3.0 | 1, 2, 3 | 83.2 / 88.7 / 92.2 / 93.4% | 17.55 / 17.26 / 17.41 / 18.37% |
+| 2 | 154 | 2.0 | 1, 2 | 83.0 / 89.0 / 92.4 / 93.9% | 17.77 / 17.55 / 17.86 / 18.59% |
+| 3 | 154 | 2.0 | 1, 2 | 83.5 / 89.8 / 92.4 / 93.6% | 17.61 / 17.36 / 17.76 / 18.65% |
+| 4 | 154 | 3.0 | 1, 2, 3 | 85.0 / 90.4 / 93.3 / 94.4% | 17.75 / 17.55 / 17.83 / 18.68% |
+
+Alpha 4.0 never met the WER limit (+0.77 to +1.29 points). Alpha 3.0 missed it in folds 2
+(+0.31) and 3 (+0.40). False names were equal across alphas in every fold, so that
+condition never decided anything.
+
+| System (test, 772 clips, 1,300 names) | Name recall | WER | False names |
+|---|---|---|---|
+| Alpha 2.0, dev-tuned (headline) | 1162/1300 = 89.4% [87.6, 91.2] | 17.49% [16.60, 18.41] | 8 |
+| **Cross-validated alpha (held-out folds combined)** | **1184/1300 = 91.1% [89.4, 92.8]** | **17.81% [16.90, 18.78]** | 8 |
+| For reference, one alpha on all clips: 1.0 | 1087/1300 = 83.6% [81.4, 85.7] | 17.74% [16.86, 18.65] | 8 |
+| 3.0 | 1202/1300 = 92.5% [90.8, 94.1] | 17.73% [16.86, 18.67] | 8 |
+| 4.0 | 1219/1300 = 93.8% [92.4, 95.1] | 18.56% [17.65, 19.50] | 8 |
+
+Paired, cross-validated − alpha 2.0: recall **+1.7 [+0.9, +2.6]**, WER **+0.32 [+0.11, +0.57]**.
+
+Reading:
+- Choosing alpha by cross-validation on test, under the fixed WER limit, gives 91.1% name
+  recall, 1.7 points above the dev-tuned 89.4%. WER is 0.32 points higher, a significant
+  increase, and slightly above the 0.30 limit applied within folds.
+- Raising alpha trades WER for recall almost monotonically: 83.6 / 89.4 / 92.5 / 93.8% recall
+  for 17.74 / 17.49 / 17.73 / 18.56% WER. Alpha 2.0 has the lowest WER of the four. The
+  choice between 2.0 and 3.0 depends on how much WER one accepts, and the 0.30-point limit
+  falls right at that boundary (the folds split 3 to 2).
+- False names stay at 8 for every alpha, so stronger boosting did not add names that were not
+  spoken. The cost shows up as WER, i.e. errors on other words.
+- The dev-tuned alpha 2.0 (89.4%) remains the headline. This cross-validation is a check
+  motivated by the small dev split; it used test clips for selection, within folds.
