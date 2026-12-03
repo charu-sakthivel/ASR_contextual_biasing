@@ -481,3 +481,42 @@ base + boost + fuzzy (+1.8 recall, −2.11 WER, both significant). Its WER is th
 test-name combination's, and its recall is 2.0 points lower. So training on the test name
 lists adds about 2 points of recall in the combination, and the WER gain does not depend on
 it. The base-only combination (alpha 3.0) gets more recall (92.6%) but no WER gain (+0.24).
+
+## Additional test run: the combination with my trie instead of NeMo's boosting tree
+
+Plan, written and committed 2026-12-02 before any test decoding. Question: does the
+`splice_to_adapter` combination (93.2% with NeMo boosting) give a similar result when my trie
+does the boosting?
+
+Setup (nothing new is tuned):
+- Decoder: my trie, `context_biasing/trie_fusion.py`, with the earlier project's final
+  settings fixed on dev: `TrieFusionModel(bonus=1.0, schedule="nemo")`, fusion weight alpha 2.0,
+  beam 4 (`malsd_batch`), then `fuzzy_fix` with the possessive fix. These are the settings of the
+  README row "my trie (final schedule) + fuzzy" (test: 1166/1300 = 89.7%, WER 17.48%; recomputed
+  from `preds_own_test3.json` today with the current `fuzzy_fix`, and it matches).
+- The trie replaces NeMo's tree through the same patch as `evaluate_sched_test.py`; decoding
+  otherwise uses `evaluate_adapter.decode_all`, the same code as the NeMo-boosted adapter runs.
+- Three models on test (772 clips): base, the test-name adapter (`lintest_ep9`) and run A
+  (`linA_ep9`, dev names only), with the same checkpoints as `eval_test_test_final.json`.
+- Script: `adapter/trie_decode.py --split test --eval adapter/data/runs/eval_test_test_final.json
+  --adapter lintest_ep9=adapter/data/runs/lin_test/adapter_epoch9.pt --adapter
+  linA_ep9=adapter/data/runs/runs_dev_small/lin_dev_lr0.001_share0.5_aug1_dim32_s0/adapter_epoch9.pt`,
+  in the background under caffeinate. Output: `adapter/data/runs/trie_test.json`.
+- Checks: every model's greedy output must equal the saved run (asserted). The fresh base trie
+  output is compared clip by clip with `preds_own_test3.json` and the count is reported; the
+  fresh decode is used either way, so all three models come from the same code.
+- Smoke test (done, dev clips 1–5, base + run A): greedy matched, the trie was built for every
+  clip, about 1.2 s per clip.
+
+Combination: the unchanged `splice_to_adapter` rule, with base = base + trie + fuzzy, run once
+for each adapter:
+- `combine_outputs.py --eval adapter/data/runs/trie_test.json --adapter-key lintest_ep9 --rule
+  splice_to_adapter --vs adapter/data/runs/combine_test_splice_to_adapter.json --vs
+  adapter/data/runs/combine_test_splice_to_adapter_linA.json --name _trie`
+- the same with `--adapter-key linA_ep9 --name _trie_linA`.
+
+Reported: name recall and WER with 95% bootstrap CIs (2,000 resamples, seed 0), and paired
+differences of each combination against base + trie + fuzzy and against the NeMo-based
+combinations (test-name adapter 93.2%, run A 91.2%); false names as in the earlier tables.
+Each configuration is run once on test. The README is not changed until the results have been
+reviewed.
