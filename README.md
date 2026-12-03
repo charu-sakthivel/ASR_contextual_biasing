@@ -11,6 +11,15 @@ that, on a CPU-only laptop (MacBook Air, NeMo 3.0.0, Python 3.11).
 
 ## Key findings (772 test clips)
 
+- **Best system: 93.2% name recall and 15.42% WER.** Combining the base
+  system's output (NeMo boosting + fuzzy correction) with the output of a
+  TTS-trained encoder adapter reaches 93.2% name recall [91.6, 94.6] and
+  15.42% WER [14.64, 16.21], vs. 89.4% and 17.49% for boosting + fuzzy alone:
+  +3.8 points recall and −2.06 points WER, both significant. A base-only
+  combination (second decode with stronger boosting) reaches 92.6%, so the
+  recall gain does not need the adapter; the adapter's own contribution is the
+  lower WER. *Test-time adaptation: the adapter is trained on TTS audio of
+  the test clips' name lists (never their audio or transcripts).*
 - **A from-scratch trie matches NVIDIA's boosting.** Re-implementing the
   phrase-boosting trie from the TurboBias paper and plugging it into
   Parakeet-TDT's beam search gives name recall 87.8% vs. 87.5% for NeMo's
@@ -82,6 +91,13 @@ clips (2,000 resamples). All settings were chosen on the 100-clip dev split.
 | + my trie (first schedule) | 83.6% [81.4, 85.8] | 17.65% [16.78, 18.60] |
 | + my trie (final schedule) | 87.8% [85.8, 89.7] | 17.56% [16.69, 18.54] |
 | + my trie (final schedule) + fuzzy | 89.7% [87.9, 91.4] | 17.48% [16.60, 18.46] |
+| **+ NeMo boosting + fuzzy, combined with the TTS adapter's output** | **93.2% [91.6, 94.6]** | **15.42% [14.64, 16.21]** |
+
+The biasing pipeline alone (NeMo boosting + fuzzy) gives 89.4%. The last row
+is test-time adaptation: its adapter is trained on TTS audio of the test clips'
+name lists (never their audio or transcripts). The combination rule and its
+controls are described in the adapter section below; full logs are in
+[RESULTS.md](RESULTS.md).
 
 **Paired comparisons (95% CI of the difference):**
 
@@ -101,6 +117,10 @@ clips (2,000 resamples). All settings were chosen on the 100-clip dev split.
   in this evaluation (87.8% vs. 87.5% recall, 17.56% vs. 17.57% WER), but the
   differences are within the confidence intervals, so the two perform the
   same. With the first schedule, it trailed NeMo by 2.5 to 5 points of recall.
+- Stronger boosting alone trades WER for recall: choosing NeMo's fusion weight
+  by 5-fold cross-validation on the test clips gives 91.1% recall at +0.32
+  points WER, while the adapter combination improves both (+3.8 recall, −2.06
+  WER).
 
 ### Speed (CPU only, MacBook Air)
 
@@ -266,28 +286,113 @@ CPU only. A full test-split pass takes roughly 20 to 30 minutes on a MacBook Air
 - Dataset: `argmaxinc/contextual-earnings22`
 ## TTS-trained encoder adapter (work in progress, `adapter/`)
 
-A follow-up experiment trains a small adapter (1.6M parameters) in Parakeet's
-encoder, with the base model frozen, on synthetic speech (Kokoro TTS) of the
-clips' name lists in generic earnings-call sentences, mixed with ordinary
-speech. Full logs, including every run and its GPU time, are in
-[RESULTS.md](RESULTS.md).
+**Summary.** The adapter does not make the model hear the missed names: on its
+own it adds no name recall beyond boosting + fuzzy correction. Combining its
+output with the base system's does raise recall (89.4% → 93.2%). But a second
+decode from the base model alone, combined the same way, gets 92.6%, which is
+not distinguishable from that. So the recall gain does not need the adapter.
+What the adapter does add is lower WER (about 2 points), and that gain comes
+from non-name words. It most likely reflects adaptation to earnings-call audio
+rather than name learning.
 
-**Test-time adaptation.** The test-split model is trained on the test clips'
+### Setup
+
+A small adapter (1.6M parameters, 0.26% of the model) is trained in Parakeet's
+encoder, with the base model frozen. The training audio is synthetic speech
+(Kokoro TTS, 11 voices, phone-quality augmentation) of the clips' name lists
+in generic earnings-call sentences, mixed with ordinary speech (AMI,
+LibriSpeech). Settings were chosen on dev (5 runs). Each test configuration
+was run once. Every run, its GPU time and the rules fixed before each test run
+are logged in [RESULTS.md](RESULTS.md).
+
+**Test-time adaptation.** The main test model is trained on the test clips'
 name lists (never their audio or transcripts). This is adaptation to a known
 list of names, the same information NeMo boosting uses, and results must be
-read that way. A model trained on dev-split names only is also evaluated on
-test, reported separately for names it never saw.
+read that way. A second model, trained on dev-split names only, is evaluated on
+test separately for the 651 spoken names it never saw and the 23 names shared
+with dev.
 
-**Where the WER gain comes from (dev, 100 clips).** Name words are 5.7% of the
-reference words (200 of 3,502). With greedy decoding, the adapter removes 75
-word errors: 38 on name words and 37 net on other words (46 fewer
-substitutions/deletions, 9 more insertions). On top of boosting + fuzzy
-correction, it removes 28 errors, almost all on other words (41 fewer
-substitutions/deletions on non-name words, 15 more insertions, 2 fewer on name
-words). So once boosting has fixed most names, the remaining WER gain is mostly
-on non-name words and likely reflects adaptation to the earnings-call domain as well
-as name learning. This
-will be re-checked on the test split.
+### Adapter results (test split: 772 clips, 1,300 spoken names)
+
+95% bootstrap CIs. Differences are paired, against the base model at the same
+level.
+
+| System | Name recall | WER |
+|---|---|---|
+| Base + boosting + fuzzy | 89.4% [87.6, 91.2] | 17.49% [16.60, 18.41] |
+| Test-name adapter (no boosting) | 56.0% (+7.0 [+4.9, +9.3] vs. base) | 17.53% (−2.09 [−2.66, −1.54]) |
+| Test-name adapter + boosting + fuzzy | 89.2% (−0.2 [−1.8, +1.4]) | 15.67% (−1.82 [−2.43, −1.26]) |
+| Dev-name adapter + boosting + fuzzy, 651 unseen names | 86.4% (−3.0 [−4.5, −1.6]) | |
+| Dev-name adapter + boosting + fuzzy, 23 shared names (54 occurrences) | 90.7% (+1.9 [−3.9, +8.7]) | |
+
+- **No recall gain on top of boosting + fuzzy.** Without boosting, the
+  test-name adapter adds 7 points (on dev, the matching model added 20). With
+  boosting + fuzzy, it adds nothing.
+- **No transfer to unseen names.** The dev-name adapter lowers recall on names
+  it never saw, by 3.0 points with boosting + fuzzy.
+- **Remaining misses are still acoustic.** Of the names still missed after
+  boosting + fuzzy, 139 of 141 (98.6%) appear in none of the 16 beam
+  candidates, vs. 134 of 138 (97.1%) for the base model. The adapter fixes 50
+  of the base system's misses but misses 53 names the base system found: it
+  changes which names are missed, not how many.
+- **The WER gain comes from non-name words.** With boosting + fuzzy on, the
+  test-name adapter removes 495 word errors: non-name words −397,
+  insertions −99, name words +1. The dev-name adapter, which saw none of the
+  test names, lowers WER by about as much (−1.87 points). The same pattern
+  showed on dev. Adaptation to earnings-call / phone-quality audio is the
+  likely cause. This has not been tested directly; a control trained without
+  names is planned but not run.
+- **General speech:** AMI and LibriSpeech test WER stay within the limits set
+  before training (test-name model: AMI 10.64% vs. 10.62% base, LibriSpeech
+  2.18% vs. 1.90%).
+
+### Combining two decodes
+
+The base and adapter systems miss largely different names (only 88 of their
+138 and 141 misses are shared). If the better system could be picked for each
+name, recall would be 93.2%. A rule that uses only the two outputs and the
+clip's name list (never the reference) does this. It starts from one output,
+and wherever the two disagree, takes the other's words if that adds a listed
+name and removes none. As a control, the same rule was applied with a second
+decode from the base model alone (NeMo boosting at alpha 3.0, chosen on dev
+from 1.0, 3.0 and 4.0) in place of the adapter.
+
+| System (test) | Name recall | WER |
+|---|---|---|
+| Base + boosting + fuzzy (alpha 2.0) | 89.4% [87.6, 91.2] | 17.49% [16.60, 18.41] |
+| Base + boosting + fuzzy, alpha 3.0 alone | 92.5% [90.8, 94.1] | 17.73% [16.86, 18.67] |
+| Combination: base + base at alpha 3.0 | 92.6% [91.0, 94.2] | 17.73% [16.85, 18.66] |
+| Combination: base + test-name adapter | 93.2% [91.6, 94.6] | 15.42% [14.64, 16.21] |
+
+| Paired comparison (test) | Recall | WER |
+|---|---|---|
+| Adapter combination − base + boosting + fuzzy | +3.8 [+2.7, +4.9] | −2.06 [−2.67, −1.52] |
+| Base-only combination − base + boosting + fuzzy | +3.2 [+2.2, +4.3] | +0.24 [−0.06, +0.53] |
+| Base-only combination − adapter combination | −0.5 [−1.7, +0.6] | +2.30 [+1.73, +2.90] |
+
+- **The adapter is not needed for the recall gain.** The base-only combination
+  is within 0.5 points of the adapter combination, and the difference is not
+  significant. The adapter combination's advantage is its WER, which comes from
+  the adapter's non-name WER gain above.
+- **Most of the base-only gain is just stronger boosting.** Alpha 3.0 alone
+  reaches 92.5% on test, vs. 89.4% at the earlier project's alpha 2.0, with no
+  more false names. On the 100-clip dev split, alpha 3.0 alone was no better
+  than 2.0 (160/168 both), which is why 2.0 was chosen. This suggests the dev
+  split was too small to tune alpha well. It is an observation on test, and the
+  earlier project's settings were not re-tuned on it.
+- **False names do not increase.** Listed names that appear in an output but
+  are not spoken: 8 for the base system and 8 for each combination.
+
+Caveats:
+- Dev could not separate the combination rules. All three reached the dev
+  upper bound, and the chosen rule won an exact tie by a tie-break added after
+  seeing dev (logged before the test run). A whole-clip variant gives nearly
+  the same test result (93.1%, WER 15.56%).
+- A combination decodes each clip twice.
+- Name recall checks that a name appears in the output, not its position.
+  Spot checks show the swapped words land in the right place.
+- One seed per configuration; one adapter type (a linear bottleneck adapter,
+  not LoRA); synthetic training voices only.
 
 ## Data sources and licenses (TTS adapter work, `adapter/`)
 
