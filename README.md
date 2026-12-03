@@ -273,17 +273,6 @@ python llm_fix.py --split test --model qwen2.5:3b --bootstrap   # needs Ollama
 
 CPU only. A full test-split pass takes roughly 20 to 30 minutes on a MacBook Air.
 
-## References
-
-- A. Andrusenko, V. Bataev, L. Grigoryan, V. Lavrukhin, B. Ginsburg.
-  "TurboBias: Universal ASR Context-Biasing powered by GPU-accelerated
-  Phrase-Boosting Tree." arXiv:2508.07014, 2025.
-- H. Xu, F. Jia, S. Majumdar, H. Huang, S. Watanabe, B. Ginsburg. "Efficient
-  Sequence Transduction by Jointly Predicting Tokens and Durations." ICML 2023
-  (arXiv:2304.06795).
-- NVIDIA NeMo toolkit: https://github.com/NVIDIA/NeMo
-- Model: `nvidia/parakeet-tdt-0.6b-v2`
-- Dataset: `argmaxinc/contextual-earnings22`
 ## TTS-trained encoder adapter (work in progress, `adapter/`)
 
 **Summary.** The adapter does not make the model hear the missed names: on its
@@ -393,6 +382,18 @@ Caveats:
   Spot checks show the swapped words land in the right place.
 - One seed per configuration; one adapter type (a linear bottleneck adapter,
   not LoRA); synthetic training voices only.
+
+## References
+
+- A. Andrusenko, V. Bataev, L. Grigoryan, V. Lavrukhin, B. Ginsburg.
+  "TurboBias: Universal ASR Context-Biasing powered by GPU-accelerated
+  Phrase-Boosting Tree." arXiv:2508.07014, 2025.
+- H. Xu, F. Jia, S. Majumdar, H. Huang, S. Watanabe, B. Ginsburg. "Efficient
+  Sequence Transduction by Jointly Predicting Tokens and Durations." ICML 2023
+  (arXiv:2304.06795).
+- NVIDIA NeMo toolkit: https://github.com/NVIDIA/NeMo
+- Model: `nvidia/parakeet-tdt-0.6b-v2`
+- Dataset: `argmaxinc/contextual-earnings22`
 
 ## Data sources and licenses (TTS adapter work, `adapter/`)
 
