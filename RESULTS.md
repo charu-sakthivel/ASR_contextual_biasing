@@ -179,3 +179,64 @@ Reading:
 - **WER.** Both adapters lower test WER by about the same amount (−1.6 to −2.1 points),
   including run A, which saw none of the test names. That supports the WER gain coming mainly
   from adapting to earnings-call / phone audio rather than from name learning.
+
+## Test: oracle n-best check with the test-name adapter (Mac CPU, run once)
+
+2026-12-02. `adapter/oracle_nbest_adapter.py --eval adapter/data/runs/eval_test_test_final.json --adapter lintest_ep9=…`.
+Beam 16, no boosting, `return_best_hypothesis=False`; a name counts as proposed if it appears
+in any candidate (7 to 16 per clip, 12.6 on average). Run time 1.9 min. Output:
+`adapter/data/runs/oracle_nbest_test_beam16_lintest_ep9.json`.
+
+| | Names missed after boost + fuzzy | In no beam-16 candidate |
+|---|---|---|
+| Base (earlier project, `oracle_nbest_test_beam16.json`) | 138 (121 clips) | 134/138 (97.1%) |
+| Test-name adapter | 141 (121 clips) | 139/141 (98.6%) |
+
+Of the 134 names the base model never proposed, the adapter system (adapter + boost + fuzzy)
+now gets 47 right; 0 are proposed but not output; 87 are still never proposed.
+
+Churn after boost + fuzzy, base vs test-name adapter: 88 names missed by both, 50 fixed by the
+adapter, 53 newly missed (e.g. DiaSorin ×4, Andy, Ari, Cristina, Garg). The adapter changes
+which names are missed, not how many.
+
+Reading: the share of remaining misses that the model never proposes does not go down
+(97.1% → 98.6%). The adapter makes the model "hear" some previously unheard names (47 of 134),
+but loses a similar number elsewhere, so the remaining errors are still almost all acoustic.
+
+## Combining base and adapter outputs
+
+### Upper bound on test (computed before any rule was designed)
+
+2026-12-02. From existing outputs only (`eval_test_test_final.json`): a name counts as found
+if either base + boost + fuzzy or test-name adapter + boost + fuzzy contains it.
+
+| | Name recall (test) |
+|---|---|
+| Base + boost + fuzzy | 1162/1300 (89.4%) |
+| Test-name adapter + boost + fuzzy | 1159/1300 (89.2%) |
+| Per-name oracle (better of the two, per name) | 1212/1300 (93.2%) |
+
+On dev (run A as the adapter), the same bound is 164/168 vs. 160 (base system) and 163
+(adapter system), so dev has almost no room to separate rules on recall.
+
+### Rules and selection rule (fixed before running on dev)
+
+Written 2026-12-02, before any rule was run on dev. Implementation:
+`adapter/combine_outputs.py`. The rules use only the two systems' outputs and the clip's name
+list, never the reference.
+
+1. `clip_names`: per clip, take the base output if it contains strictly more listed names
+   than the adapter output, otherwise the adapter output.
+2. `splice_to_adapter`: start from the adapter output and align it word by word with the
+   base output. For each region where they differ, take the base words if swapping that region
+   alone adds at least one listed name to the output and removes none.
+3. `splice_to_base`: the same, starting from the base output.
+
+A rule based on model confidence was not included: it needs scores that are not saved, so
+both systems would have to be decoded again, and boosted beam scores from two different
+encoders are not on a common scale.
+
+Selection: the highest dev name recall (hits out of 168), among rules whose dev WER is no more
+than 0.30 points (absolute) above adapter + boost + fuzzy (16.28%), so at most 16.58%. Equal
+hits go to the lower dev WER. The chosen rule is then run once on test with the test-name
+adapter.
