@@ -261,3 +261,32 @@ output has "Mohamad". The selection rule above does not decide such a tie.
 replaces only the differing words around a name, so it keeps more of the adapter's non-name WER
 gain than replacing whole clips. This is a reasoned guess, not something dev could show.
 Chosen rule: **`splice_to_adapter`**.
+
+### Test result for the chosen rule (run once)
+
+2026-12-02. `adapter/combine_outputs.py --eval adapter/data/runs/eval_test_test_final.json --adapter-key lintest_ep9 --rule splice_to_adapter`.
+Output: `adapter/data/runs/combine_test_splice_to_adapter.json`. 772 clips, 1,300 names.
+
+| System | Name recall | WER |
+|---|---|---|
+| Base + boost + fuzzy | 1162/1300 = 89.4% [87.6, 91.2] | 17.49% [16.60, 18.41] |
+| Test-name adapter + boost + fuzzy | 1159/1300 = 89.2% [87.3, 91.0] | 15.67% [14.88, 16.46] |
+| `splice_to_adapter` | 1211/1300 = 93.2% [91.6, 94.6] | 15.42% [14.64, 16.21] |
+
+| Comparison | Recall | WER |
+|---|---|---|
+| `splice_to_adapter` − base + boost + fuzzy | +3.8 [+2.7, +4.9] | −2.06 [−2.67, −1.52] |
+| `splice_to_adapter` − adapter + boost + fuzzy | +4.0 [+2.9, +5.2] | −0.24 [−0.36, −0.14] |
+
+The rule changed 47 of 772 adapter outputs. It reaches 1211 of the 1212 per-name upper bound.
+Listed names that appear in an output but are not spoken in the reference: 8 (base system),
+6 (adapter system), 8 (rule). So the gain is not bought with extra false names. The recall
+metric checks presence, not position. The swaps replace only the aligned differing words, and
+spot checks show names put in place (e.g. "Sony" → "SONAE", "telcom cell" → "Telkomsel").
+
+Reading: base and adapter systems miss largely different names (88 missed by both, of 138 and
+141), and a reference-free rule recovers almost all of the difference. Caveats: dev could not
+separate the rules (all reached its 164/168 bound), so the choice of `splice_to_adapter`
+rests on the tie-break above. Combining two systems doubles decoding cost. It is not shown
+that the adapter specifically is needed: a second, differently-biased decode of the base
+model might give a similar gain.
