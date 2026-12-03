@@ -240,3 +240,24 @@ Selection: the highest dev name recall (hits out of 168), among rules whose dev 
 than 0.30 points (absolute) above adapter + boost + fuzzy (16.28%), so at most 16.58%. Equal
 hits go to the lower dev WER. The chosen rule is then run once on test with the test-name
 adapter.
+
+### Dev results (run A as the adapter; 100 clips, 168 names)
+
+2026-12-02. `adapter/combine_outputs.py --eval adapter/data/runs/eval_dev_linA_ep9.json --adapter-key adapter --rule clip_names --rule splice_to_adapter --rule splice_to_base`.
+
+| System | Name recall | WER | Clips changed vs. adapter system |
+|---|---|---|---|
+| Base + boost + fuzzy | 160/168 = 95.2% [91.4, 98.7] | 17.08% [15.03, 19.18] | |
+| Adapter + boost + fuzzy | 163/168 = 97.0% [94.5, 99.4] | 16.28% [14.45, 18.27] | |
+| `clip_names` | 164/168 = 97.6% [95.1, 99.4] | 16.22% [14.40, 18.17] | 1 |
+| `splice_to_adapter` | 164/168 = 97.6% [95.1, 99.4] | 16.22% [14.40, 18.17] | 1 |
+| `splice_to_base` | 164/168 = 97.6% [95.1, 99.4] | 16.96% [14.91, 19.07] | 74 |
+
+All three reach the dev upper bound (164). `clip_names` and `splice_to_adapter` tie exactly on
+hits and WER. Both change only clip 93, where the base output has "Mr. Ririek" and the adapter
+output has "Mohamad". The selection rule above does not decide such a tie.
+
+**Tie-break added after seeing dev, before any test run:** choose `splice_to_adapter`. It
+replaces only the differing words around a name, so it keeps more of the adapter's non-name WER
+gain than replacing whole clips. This is a reasoned guess, not something dev could show.
+Chosen rule: **`splice_to_adapter`**.
