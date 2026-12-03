@@ -290,3 +290,27 @@ separate the rules (all reached its 164/168 bound), so the choice of `splice_to_
 rests on the tie-break above. Combining two systems doubles decoding cost. It is not shown
 that the adapter specifically is needed: a second, differently-biased decode of the base
 model might give a similar gain.
+
+## Control: is the adapter needed? (base-model-only second decode)
+
+### Settings and selection rule (fixed before running on dev)
+
+Written 2026-12-02, before any second decode was run. The second system is the base model
+decoded again with NeMo boosting at a different fusion weight. Everything else is as in the
+main pipeline: beam 4, context_score 1.0, depth_scaling 2.0, then fuzzy correction. It takes
+the adapter's place in the same `splice_to_adapter` rule: start from the second system's
+output, and for each differing region take the base + boost + fuzzy words if that adds a
+listed name and removes none. Code: `adapter/second_decode.py`, `adapter/combine_outputs.py`.
+
+Candidates: alpha 1.0, 3.0, 4.0. The earlier project chose 2.0 on dev from 1.0 to 2.5; 3.0 and
+4.0 bias harder and are likely to make different mistakes.
+
+Selection: the highest dev name recall of the combined output, among candidates whose
+combined dev WER is no more than 0.30 points above base + boost + fuzzy (17.08%), so at most
+17.38%. Ties go to the lower dev WER, then to the alpha nearest 2.0, then to the lower alpha.
+The chosen alpha is then run once on test and compared with base + boost + fuzzy and with
+`splice_to_adapter`. Dev headroom is small (base + boost + fuzzy already finds 160/168), so
+dev may not separate the candidates.
+
+Also planned, as a sensitivity check only (not a selected rule): `clip_names` with the
+test-name adapter on test, run once.

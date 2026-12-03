@@ -65,7 +65,7 @@ def load_model(adapters, dim):
     return model
 
 
-def decode_all(model, audios, dicts, tag):
+def decode_all(model, audios, dicts, tag, alpha=ALPHA):
     """Greedy and boosted outputs for every clip, with adapter <tag> enabled (None: base model)."""
     model.set_enabled_adapters(enabled=False)
     if tag is not None:
@@ -86,7 +86,7 @@ def decode_all(model, audios, dicts, tag):
             cfg.beam.beam_size = BEAM
             cfg.beam.allow_cuda_graphs = False
             cfg.beam.boosting_tree = {"key_phrases_list": d, "context_score": 1.0, "depth_scaling": 2.0}
-            cfg.beam.boosting_tree_alpha = ALPHA
+            cfg.beam.boosting_tree_alpha = alpha
         model.change_decoding_strategy(cfg, verbose=False)
         boosted.append(first_text(model.transcribe([a], verbose=False)))
         if (i + 1) % 25 == 0:
