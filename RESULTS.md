@@ -332,3 +332,37 @@ Checks: base greedy is identical to the saved `preds_dev.json` on all 100 clips,
 
 Base + boost + fuzzy: 160/168, 17.08%. Chosen by the rule: **alpha 3.0**. On dev, alpha 4.0
 reaches the same 164/168 as the adapter combination, but at 0.7 points higher WER.
+
+### Test results (run once each)
+
+2026-12-02. Second decode: `adapter/second_decode.py --split test --alpha 3.0` (15.7 min; base
+greedy identical to the saved test run on all 772 clips, as checked by the script). Combined:
+`adapter/combine_outputs.py --eval adapter/data/runs/second_test_alpha3.json --adapter-key alpha3 --rule splice_to_adapter --vs adapter/data/runs/combine_test_splice_to_adapter.json`.
+
+| System | Name recall | WER | Names output but not spoken |
+|---|---|---|---|
+| Base + boost + fuzzy (alpha 2.0) | 1162/1300 = 89.4% [87.6, 91.2] | 17.49% [16.60, 18.41] | 8 |
+| Base + boost + fuzzy, alpha 3.0 (second decode alone) | 1202/1300 = 92.5% [90.8, 94.1] | 17.73% [16.86, 18.67] | 8 |
+| Base-only combination (`splice_to_adapter`, alpha 3.0 as second system) | 1204/1300 = 92.6% [91.0, 94.2] | 17.73% [16.85, 18.66] | 8 |
+| Adapter combination (`splice_to_adapter`, test-name adapter) | 1211/1300 = 93.2% [91.6, 94.6] | 15.42% [14.64, 16.21] | 8 |
+| Sensitivity check, not the selected rule: `clip_names`, test-name adapter | 1210/1300 = 93.1% [91.5, 94.5] | 15.56% [14.78, 16.37] | |
+
+| Comparison | Recall | WER |
+|---|---|---|
+| Base-only combination − base + boost + fuzzy | +3.2 [+2.2, +4.3] | +0.24 [−0.06, +0.53] |
+| Base-only combination − adapter combination | −0.5 [−1.7, +0.6] | +2.30 [+1.73, +2.90] |
+| Adapter combination − base + boost + fuzzy (from above) | +3.8 [+2.7, +4.9] | −2.06 [−2.67, −1.52] |
+| `clip_names` − `splice_to_adapter` (sensitivity check) | −0.1 [−0.4, +0.2] | +0.14 [+0.00, +0.33] |
+
+Reading:
+- **The adapter is not needed for the recall gain.** A second decode from the base model
+  alone, with settings fixed on dev, combined by the same rule, reaches 92.6%. That is
+  not distinguishable from the adapter combination (−0.5 points, CI −1.7 to +0.6).
+- **Most of it comes from boosting harder.** Alpha 3.0 on its own gives 92.5% on test, vs.
+  89.4% at the earlier project's alpha 2.0, with no more false names (8) and WER +0.24. On dev,
+  alpha 3.0 alone was no better than 2.0 (160/168 both), which is why 2.0 was chosen there. This
+  is a test-split observation, not a re-tuned result. The earlier project's alpha was not
+  changed.
+- **What the adapter adds is WER.** The adapter combination's WER is 2.3 points lower than the
+  base-only combination, consistent with the non-name WER gain reported above.
+- The choice between `clip_names` and `splice_to_adapter` hardly matters (sensitivity check).
