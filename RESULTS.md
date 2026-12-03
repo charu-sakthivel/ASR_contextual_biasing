@@ -106,3 +106,76 @@ system recovers 4 (Citi, Yoon, Young, Zulhelfi) and loses 1 (Ririek); 4 are
 missed by both (George, Hyoung-il, SA Druggists, Zen). The adapter alone does
 not reach boosting + fuzzy on recall (−20.8 points) but matches its WER. The
 dev numbers are selected (best of 50 checkpoints) and therefore optimistic.
+
+## Test evaluation, full pipeline (Mac CPU, run once)
+
+2026-12-02. `adapter/evaluate_adapter.py --split test --adapter lintest_ep9=… --adapter linA_ep9=… --known-names adapter/data/names_dev.json --tag test_final`.
+Run time 48.5 min (CPU). Output: `adapter/data/runs/eval_test_test_final.json`. Same pipeline and
+metrics as the dev evaluation. 772 clips; 1,300 spoken name occurrences (674 distinct names).
+
+Adapters: **test-name** = `lin_test_…` epoch 9, trained on TTS of the test name lists, so this
+is test-time adaptation to a known list (never test audio or transcripts). **Run A** = `lin_dev_…`
+epoch 9, trained on dev names only. Of the test spoken names, 23 distinct (54 occurrences) are
+also in the dev lists ("shared"), and 651 distinct (1,246 occurrences) are not ("unseen"). 665
+test-list names are not in the dev lists, and 651 of them are spoken in the references.
+
+Check: the re-run base is identical to the saved `preds_test.json` on all 772 clips (greedy
+and boosted).
+
+| System | Name recall | WER |
+|---|---|---|
+| Base | 637/1300 = 49.0% [46.1, 51.9] | 19.61% [18.75, 20.50] |
+| Base + fuzzy | 842/1300 = 64.8% [62.0, 67.7] | 18.81% [17.94, 19.72] |
+| Base + boost | 1137/1300 = 87.5% [85.5, 89.4] | 17.57% [16.69, 18.49] |
+| Base + boost + fuzzy | 1162/1300 = 89.4% [87.6, 91.2] | 17.49% [16.60, 18.41] |
+| Test-name adapter | 728/1300 = 56.0% [52.9, 58.8] | 17.53% [16.73, 18.32] |
+| Test-name adapter + fuzzy | 882/1300 = 67.8% [65.1, 70.5] | 16.98% [16.18, 17.77] |
+| Test-name adapter + boost | 1130/1300 = 86.9% [84.7, 88.9] | 15.75% [14.97, 16.54] |
+| Test-name adapter + boost + fuzzy | 1159/1300 = 89.2% [87.3, 91.0] | 15.67% [14.88, 16.46] |
+| Run A | 608/1300 = 46.8% [43.9, 49.6] | 18.05% [17.26, 18.85] |
+| Run A + fuzzy | 822/1300 = 63.2% [60.5, 66.0] | 17.23% [16.42, 18.03] |
+| Run A + boost | 1081/1300 = 83.2% [80.8, 85.3] | 15.79% [15.00, 16.62] |
+| Run A + boost + fuzzy | 1125/1300 = 86.5% [84.4, 88.5] | 15.62% [14.82, 16.45] |
+
+Paired differences, all names (percentage points, 95% CI):
+
+| Comparison | Recall | WER |
+|---|---|---|
+| Test-name − base | +7.0 [+4.9, +9.3] | −2.09 [−2.66, −1.54] |
+| Test-name + fuzzy − base + fuzzy | +3.1 [+1.0, +5.3] | −1.84 [−2.42, −1.28] |
+| Test-name + boost − base + boost | −0.5 [−2.2, +1.1] | −1.82 [−2.43, −1.27] |
+| Test-name + boost + fuzzy − base + boost + fuzzy | −0.2 [−1.8, +1.4] | −1.82 [−2.43, −1.26] |
+| Test-name − base + boost + fuzzy | −33.4 [−36.4, −30.4] | +0.04 [−0.59, +0.66] |
+| Run A − base | −2.2 [−3.9, −0.4] | −1.56 [−2.07, −1.11] |
+| Run A + fuzzy − base + fuzzy | −1.5 [−3.4, +0.5] | −1.58 [−2.10, −1.13] |
+| Run A + boost − base + boost | −4.3 [−5.9, −2.8] | −1.78 [−2.33, −1.30] |
+| Run A + boost + fuzzy − base + boost + fuzzy | −2.8 [−4.3, −1.4] | −1.87 [−2.43, −1.39] |
+| Run A − base + boost + fuzzy | −42.6 [−45.5, −39.7] | +0.57 [−0.01, +1.09] |
+| Test-name − run A | +9.2 [+6.9, +11.5] | −0.53 [−0.91, −0.13] |
+| Test-name + boost + fuzzy − run A + boost + fuzzy | +2.6 [+1.0, +4.2] | +0.05 [−0.36, +0.44] |
+
+Name recall by subset (paired difference vs the base system at the same level, 95% CI):
+
+| System | Unseen by run A (1,246) | vs base | Shared with dev (54) | vs base |
+|---|---|---|---|---|
+| Base | 614 (49.3%) | | 23 (42.6%) | |
+| Base + boost + fuzzy | 1114 (89.4%) | | 48 (88.9%) | |
+| Run A | 573 (46.0%) | −3.3 [−4.9, −1.5] | 35 (64.8%) | +22.2 [+10.3, +34.5] |
+| Run A + fuzzy | 784 (62.9%) | −2.3 [−4.2, −0.3] | 38 (70.4%) | +16.7 [+4.1, +30.2] |
+| Run A + boost | 1033 (82.9%) | −4.7 [−6.3, −3.0] | 48 (88.9%) | +3.7 [+0.0, +9.6] |
+| Run A + boost + fuzzy | 1076 (86.4%) | −3.0 [−4.5, −1.6] | 49 (90.7%) | +1.9 [−3.9, +8.7] |
+| Test-name adapter | 701 (56.3%) | +7.0 [+4.9, +9.3] | 27 (50.0%) | +7.4 [−3.5, +20.3] |
+| Test-name adapter + boost + fuzzy | 1113 (89.3%) | −0.1 [−1.7, +1.6] | 46 (85.2%) | −3.7 [−11.5, +2.8] |
+
+Reading:
+- **Test-name adapter.** Without boosting, it raises recall by 7.0 points, much less than
+  run A's +20.2 on dev. On top of boosting + fuzzy, recall does not change (−0.2 [−1.8, +1.4]).
+  It cuts WER by 1.8 points at every level, but this is not driven by names: recall with
+  boosting + fuzzy is unchanged.
+- **Run A on unseen names.** Recall gets worse at every level. With boosting + fuzzy it is −3.0
+  [−4.5, −1.6], and with boosting alone −4.7. On the 23 shared names, run A helps greedy
+  (+22.2) but not after boosting + fuzzy (+1.9 [−3.9, +8.7], 54 occurrences). The adapter
+  does not generalise to names it was not trained on and hurts them slightly.
+- **WER.** Both adapters lower test WER by about the same amount (−1.6 to −2.1 points),
+  including run A, which saw none of the test names. That supports the WER gain coming mainly
+  from adapting to earnings-call / phone audio rather than from name learning.
