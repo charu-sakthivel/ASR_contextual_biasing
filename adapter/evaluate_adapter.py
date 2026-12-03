@@ -60,17 +60,21 @@ def load_model(adapters, dim):
         missing, unexpected = model.load_state_dict(sd, strict=False)
         mine = {k for k in model.state_dict() if f".adapter_layer.{tag}." in k}
         assert not unexpected and mine == set(sd) and not (mine & set(missing)), f"checkpoint {path} does not match"
-    model.set_enabled_adapters(enabled=False)
+    if adapters:
+        model.set_enabled_adapters(enabled=False)
     model.eval()
     return model
 
 
 def decode_all(model, audios, dicts, tag, alpha=ALPHA):
     """Greedy and boosted outputs for every clip, with adapter <tag> enabled (None: base model)."""
-    model.set_enabled_adapters(enabled=False)
-    if tag is not None:
-        model.set_enabled_adapters(name=f"encoder:{tag}", enabled=True)
-    assert model.get_enabled_adapters() == ([tag] if tag else [])
+    if "adapters" in model.cfg:  # NeMo errors on these calls when no adapter was ever added
+        model.set_enabled_adapters(enabled=False)
+        if tag is not None:
+            model.set_enabled_adapters(name=f"encoder:{tag}", enabled=True)
+        assert model.get_enabled_adapters() == ([tag] if tag else [])
+    else:
+        assert tag is None
     greedy_cfg = copy.deepcopy(model.cfg.decoding)
     model.change_decoding_strategy(greedy_cfg, verbose=False)
     greedy, boosted = [], []

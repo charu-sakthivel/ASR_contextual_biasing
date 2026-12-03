@@ -314,3 +314,21 @@ dev may not separate the candidates.
 
 Also planned, as a sensitivity check only (not a selected rule): `clip_names` with the
 test-name adapter on test, run once.
+
+### Dev results (second decode from the base model, combined with `splice_to_adapter`)
+
+2026-12-02. `adapter/second_decode.py --split dev --alpha 1.0 --alpha 3.0 --alpha 4.0` (6.2 min),
+then `adapter/combine_outputs.py --adapter-key alpha<a> --rule splice_to_adapter`.
+
+Checks: base greedy is identical to the saved `preds_dev.json` on all 100 clips, and the alpha
+1.0 boosted outputs are identical to the earlier project's saved `boosted_1.0` on all 100.
+`adapter/evaluate_adapter.py` was changed before this run to work without an adapter loaded.
+
+| Second decode | Second system alone (recall, WER) | Combined recall | Combined WER | Within the WER limit (≤ 17.38%) |
+|---|---|---|---|---|
+| alpha 1.0 | 153/168, 17.56% | 161/168 (95.8%) | 17.05% | yes |
+| alpha 3.0 | 160/168, 17.36% | 162/168 (96.4%) | 17.28% | yes |
+| alpha 4.0 | 162/168, 17.90% | 164/168 (97.6%) | 17.79% | no |
+
+Base + boost + fuzzy: 160/168, 17.08%. Chosen by the rule: **alpha 3.0**. On dev, alpha 4.0
+reaches the same 164/168 as the adapter combination, but at 0.7 points higher WER.
