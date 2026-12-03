@@ -11,18 +11,19 @@ that, on a CPU-only laptop (MacBook Air, NeMo 3.0.0, Python 3.11).
 
 ## Key findings (772 test clips)
 
-- **Best system: 93.2% name recall and 15.42% WER.** Combining the base
-  system's output (NeMo boosting + fuzzy correction) with the output of a
-  TTS-trained encoder adapter reaches 93.2% name recall [91.6, 94.6] and
-  15.42% WER [14.64, 16.21], vs. 89.4% and 17.49% for boosting + fuzzy alone:
-  +3.8 points recall and −2.06 points WER, both significant. A base-only
-  combination (second decode with stronger boosting) reaches 92.6%, so the
-  recall gain does not need the adapter; the adapter's own contribution is the
-  lower WER. *Test-time adaptation: the adapter is trained on TTS audio of
-  the test clips' name lists (never their audio or transcripts).* Without
-  test-time adaptation (adapter trained on dev names only), the same
-  combination reaches 91.2% [89.5, 92.8] recall and 15.38% WER: +1.8 recall
-  and −2.11 WER, both significant.
+- **Best system: 93.2% name recall and 15.40% WER.** Combining the output
+  of my trie + fuzzy correction with the output of a TTS-trained encoder
+  adapter reaches 93.2% name recall [91.7, 94.6] and 15.40% WER
+  [14.61, 16.20], vs. 89.7% and 17.48% for trie + fuzzy alone: +3.5 points
+  recall and −2.07 points WER, both significant. NeMo's boosting in place of
+  my trie gives the same result (93.2%). A base-only combination (second
+  decode with stronger NeMo boosting) reaches 92.6%, so the recall gain does
+  not need the adapter; the adapter's own contribution is the lower WER.
+  *Test-time adaptation: the adapter is trained on TTS audio of the test
+  clips' name lists (never their audio or transcripts).* Without test-time
+  adaptation (adapter trained on dev names only), the same combination with
+  my trie reaches 91.6% [89.9, 93.2] recall and 15.36% WER: +1.9 recall and
+  −2.12 WER, both significant.
 - **A from-scratch trie matches NVIDIA's boosting.** Re-implementing the
   phrase-boosting trie from the TurboBias paper and plugging it into
   Parakeet-TDT's beam search gives name recall 87.8% vs. 87.5% for NeMo's
@@ -94,13 +95,14 @@ clips (2,000 resamples). All settings were chosen on the 100-clip dev split.
 | + my trie (first schedule) | 83.6% [81.4, 85.8] | 17.65% [16.78, 18.60] |
 | + my trie (final schedule) | 87.8% [85.8, 89.7] | 17.56% [16.69, 18.54] |
 | + my trie (final schedule) + fuzzy | 89.7% [87.9, 91.4] | 17.48% [16.60, 18.46] |
-| **+ NeMo boosting + fuzzy, combined with the TTS adapter's output** | **93.2% [91.6, 94.6]** | **15.42% [14.64, 16.21]** |
+| + NeMo boosting + fuzzy, combined with the TTS adapter's output | 93.2% [91.6, 94.6] | 15.42% [14.64, 16.21] |
+| **+ my trie + fuzzy, combined with the TTS adapter's output** | **93.2% [91.7, 94.6]** | **15.40% [14.61, 16.20]** |
 
-The biasing pipeline alone (NeMo boosting + fuzzy) gives 89.4%. The last row
-is test-time adaptation: its adapter is trained on TTS audio of the test clips'
-name lists (never their audio or transcripts). The combination rule and its
-controls are described in the adapter section below; full logs are in
-[RESULTS.md](RESULTS.md).
+The biasing pipeline alone gives 89.4% (NeMo boosting + fuzzy) or 89.7% (my
+trie + fuzzy). The last two rows are test-time adaptation: their adapter is
+trained on TTS audio of the test clips' name lists (never their audio or
+transcripts). The combination rule and its controls are described in the
+adapter section below; full logs are in [RESULTS.md](RESULTS.md).
 
 **Paired comparisons (95% CI of the difference):**
 
@@ -356,6 +358,8 @@ from 1.0, 3.0 and 4.0) in place of the adapter.
 | Combination: base + base at alpha 3.0 | 92.6% [91.0, 94.2] | 17.73% [16.85, 18.66] |
 | Combination: base + test-name adapter | 93.2% [91.6, 94.6] | 15.42% [14.64, 16.21] |
 | Combination: base + dev-name adapter (no test-time adaptation) | 91.2% [89.5, 92.8] | 15.38% [14.59, 16.21] |
+| Combination with my trie in place of NeMo boosting: base + test-name adapter | 93.2% [91.7, 94.6] | 15.40% [14.61, 16.20] |
+| Combination with my trie in place of NeMo boosting: base + dev-name adapter (no test-time adaptation) | 91.6% [89.9, 93.2] | 15.36% [14.56, 16.18] |
 
 | Paired comparison (test) | Recall | WER |
 |---|---|---|
